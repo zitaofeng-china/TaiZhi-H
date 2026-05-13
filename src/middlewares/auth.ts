@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { verifyToken, JwtPayload } from '../config/jwt.js'
 import { Response as ApiResponse } from '../utils/response.js'
+import redis from '../config/redis.js'
 
 // 扩展Express Request类型
 declare global {
@@ -11,7 +12,7 @@ declare global {
   }
 }
 
-export const authenticate = (req: Request, res: Response, next: NextFunction) => {
+export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization
 
@@ -23,6 +24,12 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
 
     if (!token) {
       return res.status(401).json(ApiResponse.error('Token格式错误', 401))
+    }
+
+    // 检查token是否在黑名单中
+    const isBlacklisted = await redis.get(`blacklist:${token}`)
+    if (isBlacklisted) {
+      return res.status(401).json(ApiResponse.error('Token已失效', 401))
     }
 
     try {
