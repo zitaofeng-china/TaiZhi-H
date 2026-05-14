@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import authService from '../services/authService.js'
-import Response as ApiResponse from '../utils/response.js'
+import { Response as ApiResponse } from '../utils/response.js'
 import logger from '../utils/logger.js'
 import redis from '../config/redis.js'
 
@@ -121,7 +121,11 @@ class AuthController {
       // 将token加入黑名单(Redis)
       // token过期时间为24小时,黑名单也设置为24小时
       const expiresIn = 24 * 60 * 60 // 24小时(秒)
-      await redis.setex(`blacklist:${token}`, expiresIn, '1')
+      try {
+        await redis.setex(`blacklist:${token}`, expiresIn, '1')
+      } catch (err) {
+        logger.warn('Redis unavailable, token blacklist not updated')
+      }
 
       logger.info(`User logged out: ${userId}`)
 

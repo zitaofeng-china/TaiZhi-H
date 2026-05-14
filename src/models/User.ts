@@ -84,20 +84,15 @@ const userSchema = new Schema<IUser>(
 )
 
 // 密码加密中间件
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
   // 只有密码被修改时才加密
   if (!this.isModified('password')) {
-    return next()
+    return
   }
 
-  try {
-    // 生成salt并加密密码
-    const salt = await bcrypt.genSalt(10)
-    this.password = await bcrypt.hash(this.password, salt)
-    next()
-  } catch (error: any) {
-    next(error)
-  }
+  // 生成salt并加密密码
+  const salt = await bcrypt.genSalt(10)
+  this.password = await bcrypt.hash(this.password, salt)
 })
 
 // 密码比对方法

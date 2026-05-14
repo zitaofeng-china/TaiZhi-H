@@ -27,9 +27,14 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     }
 
     // 检查token是否在黑名单中
-    const isBlacklisted = await redis.get(`blacklist:${token}`)
-    if (isBlacklisted) {
-      return res.status(401).json(ApiResponse.error('Token已失效', 401))
+    try {
+      const isBlacklisted = await redis.get(`blacklist:${token}`)
+      if (isBlacklisted) {
+        return res.status(401).json(ApiResponse.error('Token已失效', 401))
+      }
+    } catch (err) {
+      // Redis不可用时跳过黑名单检查
+      logger.warn('Redis unavailable, skipping blacklist check')
     }
 
     try {

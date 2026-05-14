@@ -52,9 +52,12 @@ const startServer = async () => {
     await connectDB()
     logger.info('Database connected successfully')
 
-    // 测试Redis连接
-    await redis.ping()
-    logger.info('Redis connected successfully')
+    // 测试Redis连接（不阻塞启动）
+    redis.ping().then(() => {
+      logger.info('Redis connected successfully')
+    }).catch((err) => {
+      logger.warn('Redis not available, logout feature will be limited:', err.message)
+    })
 
     // 启动服务器
     app.listen(PORT, () => {

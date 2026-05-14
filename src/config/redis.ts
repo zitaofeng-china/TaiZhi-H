@@ -8,7 +8,9 @@ const redis = new Redis({
   retryStrategy: (times) => {
     const delay = Math.min(times * 50, 2000)
     return delay
-  }
+  },
+  maxRetriesPerRequest: 3,
+  lazyConnect: true
 })
 
 redis.on('connect', () => {
@@ -16,11 +18,16 @@ redis.on('connect', () => {
 })
 
 redis.on('error', (err) => {
-  logger.error('Redis connection error:', err)
+  logger.warn('Redis error (non-critical):', err.message)
 })
 
 redis.on('close', () => {
   logger.warn('Redis connection closed')
+})
+
+// 尝试连接但不阻塞
+redis.connect().catch((err) => {
+  logger.warn('Redis unavailable, some features may be limited:', err.message)
 })
 
 export default redis
